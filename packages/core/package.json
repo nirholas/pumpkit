@@ -91,7 +91,7 @@
     "@pump-fun/pump-sdk": "^4.0.0",
     "@solana/web3.js": "^1.99.0",
     "better-sqlite3": "^13.1.1",
-    "grammy": "^1.46.0"
+    "grammy": "^1.48.0"
   },
   "peerDependenciesMeta": {
     "@nirholas/pump-sdk": {
