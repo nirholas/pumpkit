@@ -116,8 +116,8 @@
     "@solana/web3.js": "^1.99.0",
     "@types/better-sqlite3": "^9.6.0",
     "@types/bn.js": "^5.2.0",
-    "@types/node": "^26.6.6",
+    "@types/node": "^26.6.11",
     "typescript": "^7.0.2",
-    "vitest": "^5.1.0"
+    "vitest": "^5.1.2"
   }
 }
