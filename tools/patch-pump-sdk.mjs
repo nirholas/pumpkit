@@ -12,7 +12,14 @@
 // .mjs target exists, so a future, correctly-packaged SDK release is left alone.
 // Idempotent and safe to run on every install (npm postinstall).
 
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import {
+    closeSync,
+    existsSync,
+    ftruncateSync,
+    openSync,
+    readFileSync,
+    writeSync,
+} from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -20,13 +27,22 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const pkgDir = join(root, 'node_modules', '@nirholas', 'pump-sdk');
 const pkgJson = join(pkgDir, 'package.json');
 
-if (!existsSync(pkgJson)) {
-    // Not installed (e.g. partial install) — nothing to do.
+// Open once and read and write through the same descriptor, so the file
+// cannot be swapped between the check and the rewrite.
+let fd;
+try {
+    fd = openSync(pkgJson, 'r+');
+} catch (err) {
+    if (err.code === 'ENOENT') {
+        // Not installed (e.g. partial install): nothing to do.
+        process.exit(0);
+    }
+    console.log('[patch-pump-sdk] skipped:', err.message);
     process.exit(0);
 }
 
 try {
-    const pkg = JSON.parse(readFileSync(pkgJson, 'utf8'));
+    const pkg = JSON.parse(readFileSync(fd, 'utf8'));
     const dot = pkg.exports?.['.'];
     if (!dot || typeof dot.import !== 'string') process.exit(0);
 
@@ -37,10 +53,14 @@ try {
     // Only act on the known bug: declared ESM target missing, .mjs present.
     if (!existsSync(declaredPath) && existsSync(mjsPath)) {
         dot.import = './dist/esm/index.mjs';
-        writeFileSync(pkgJson, JSON.stringify(pkg, null, 2) + '\n');
+        const out = Buffer.from(JSON.stringify(pkg, null, 2) + '\n');
+        ftruncateSync(fd, 0);
+        writeSync(fd, out, 0, out.length, 0);
         console.log('[patch-pump-sdk] fixed exports.import -> ./dist/esm/index.mjs');
     }
 } catch (err) {
-    // Never fail the install over this — just report.
+    // Never fail the install over this, just report.
     console.log('[patch-pump-sdk] skipped:', err.message);
+} finally {
+    closeSync(fd);
 }

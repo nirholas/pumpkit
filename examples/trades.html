@@ -738,7 +738,7 @@ function classifyEvent(logsText, logs, signature) {
         const uri = readBorshStr(bytes, off); off = uri.e;
         const mk = readPk(bytes, off); off = mk.e;
         const bc = readPk(bytes, off); off = bc.e;
-        const usr = readPk(bytes, off); off = usr.e;
+        const usr = readPk(bytes, off);
         if (name.v) tokenName = name.v;
         if (sym.v) tokenSymbol = sym.v;
         if (mk.v && mk.v.length >= 32) mint = mk.v;
@@ -786,8 +786,8 @@ function bytesToBase58(bytes) {
 // ── Fetch token metadata (best-effort) ──────────────────────────────
 async function fetchTokenMeta(uri, signature, mint) {
   try {
-    let url = uri;
-    if (url.startsWith('ipfs://')) url = 'https://cf-ipfs.com/ipfs/' + url.slice(7);
+    const url = safeRemoteUrl(uri);
+    if (!url) return;
     const resp = await fetch(url, { signal: AbortSignal.timeout(5000) });
     if (!resp.ok) return;
     const meta = await resp.json();
@@ -805,7 +805,7 @@ async function fetchTokenMeta(uri, signature, mint) {
           let display = meta.name || '';
           if (meta.symbol) display += ' $' + meta.symbol;
           if (display) {
-            nameEl.innerHTML = `<a href="https://pump.fun/coin/${mint}" target="_blank" title="${mint}">${display}</a>`;
+            nameEl.innerHTML = `<a href="https://pump.fun/coin/${encodeURIComponent(mint)}" target="_blank" rel="noopener noreferrer" title="${esc(mint)}">${esc(display)}</a>`;
           }
         }
       }
@@ -876,9 +876,9 @@ function renderWhaleAlerts() {
     const emoji = a.type === 'buy' ? '🟢' : a.type === 'sell' ? '🔴' : '🟡';
     const display = a.name || (a.mint.slice(0, 6) + '...' + a.mint.slice(-4));
     return `<div class="whale-alert">
-      ${emoji} <span class="whale-sol">${a.sol} SOL</span> ${a.type.toUpperCase()}
-      <span style="color:#888">${display}</span>
-      <a href="https://solscan.io/tx/${a.sig}" target="_blank" style="color:var(--blue); text-decoration:none; font-size:10px; float:right;">view tx</a>
+      ${emoji} <span class="whale-sol">${esc(a.sol)} SOL</span> ${esc(a.type.toUpperCase())}
+      <span style="color:#888">${esc(display)}</span>
+      <a href="https://solscan.io/tx/${encodeURIComponent(a.sig)}" target="_blank" rel="noopener noreferrer" style="color:var(--blue); text-decoration:none; font-size:10px; float:right;">view tx</a>
     </div>`;
   }).join('');
 }
@@ -905,16 +905,16 @@ function renderTrade(event, isWhale) {
 
   const solClass = event.type === 'buy' ? 'pos' : event.type === 'sell' ? 'neg' : '';
   const mintLink = event.mint !== 'unknown'
-    ? `<a href="https://pump.fun/coin/${event.mint}" target="_blank" title="${event.mint}">${displayName}</a>`
-    : displayName;
+    ? `<a href="https://pump.fun/coin/${encodeURIComponent(event.mint)}" target="_blank" rel="noopener noreferrer" title="${esc(event.mint)}">${esc(displayName)}</a>`
+    : esc(displayName);
 
   div.innerHTML =
-    `<span class="time">${event.time}</span>` +
-    `<span class="type ${event.type}">${event.type}${isWhale ? '<span class="whale-tag">🐋</span>' : ''}</span>` +
+    `<span class="time">${esc(event.time)}</span>` +
+    `<span class="type ${esc(event.type)}">${esc(event.type)}${isWhale ? '<span class="whale-tag">🐋</span>' : ''}</span>` +
     `<span class="token">${mintLink}</span>` +
-    `<span class="amount">${tokens}</span>` +
-    `<span class="sol ${solClass}">${event.type === 'sell' ? '-' : ''}${sol}</span>` +
-    `<span class="link"><a href="https://solscan.io/tx/${event.signature}" target="_blank">${shortSig}</a></span>`;
+    `<span class="amount">${esc(tokens)}</span>` +
+    `<span class="sol ${solClass}">${event.type === 'sell' ? '-' : ''}${esc(sol)}</span>` +
+    `<span class="link"><a href="https://solscan.io/tx/${encodeURIComponent(event.signature)}" target="_blank" rel="noopener noreferrer">${esc(shortSig)}</a></span>`;
 
   if ($feed.children.length > 1) {
     $feed.insertBefore(div, $feed.children[1]);
@@ -925,6 +925,35 @@ function renderTrade(event, isWhale) {
   while ($feed.children.length > MAX_ENTRIES + 1) {
     $feed.removeChild($feed.lastChild);
   }
+}
+
+function esc(s) {
+  return String(s == null ? '' : s)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+// Metadata URIs are chosen by token creators, so never fetch or link
+// anything but a public https host. ipfs:// is mapped to a gateway.
+// Loopback, private-range, link-local and bare-IP hosts are refused so a
+// hostile URI cannot probe the viewer's own network.
+function safeRemoteUrl(uri) {
+  if (typeof uri !== 'string') return null;
+  let candidate = uri.trim();
+  if (candidate.startsWith('ipfs://')) {
+    candidate = 'https://cf-ipfs.com/ipfs/' + encodeURI(candidate.slice(7));
+  }
+  let parsed;
+  try { parsed = new URL(candidate); } catch { return null; }
+  if (parsed.protocol !== 'https:' || parsed.username || parsed.password) return null;
+  const host = parsed.hostname.toLowerCase();
+  if (host === 'localhost' || host.endsWith('.localhost') || host.endsWith('.local') ||
+      host.endsWith('.internal') || !host.includes('.') ||
+      /^\d+\.\d+\.\d+\.\d+$/.test(host) || host.startsWith('[')) return null;
+  return parsed.href;
 }
 
 function formatTokenAmount(raw) {

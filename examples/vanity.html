@@ -519,19 +519,16 @@ function updateEstimate() {
   const el = document.getElementById('estimate');
 
   // Validate
-  let valid = true;
   const prefixInput = document.getElementById('prefix');
   const suffixInput = document.getElementById('suffix');
 
   if (prefix && !isValidBase58(prefix)) {
     prefixInput.classList.add('invalid');
-    valid = false;
   } else {
     prefixInput.classList.remove('invalid');
   }
   if (suffix && !isValidBase58(suffix)) {
     suffixInput.classList.add('invalid');
-    valid = false;
   } else {
     suffixInput.classList.remove('invalid');
   }
@@ -565,7 +562,7 @@ function updateEstimate() {
 
   el.style.display = 'block';
   el.innerHTML = errors.length > 0
-    ? `<span class="warn">❌ Invalid characters: ${errors.join(', ')}</span>`
+    ? `<span class="warn">❌ Invalid characters: ${errors.map(escapeHtml).join(', ')}</span>`
     : `<span class="label">Difficulty:</span> <span class="value ${diffClass}">${difficulty}</span> · 
        <span class="label">Expected attempts:</span> <span class="value">${formatNum(est)}</span> · 
        <span class="label">Est. time (${workerCount} workers):</span> <span class="value">${timeStr}</span>`;
@@ -759,10 +756,6 @@ function showResult(data) {
   const suffix = document.getElementById('suffix').value.trim();
 
   document.getElementById('resultSection').style.display = '';
-  const card = document.getElementById('resultCard');
-  // no animation
-  // no animation
-
   // Highlight matched portions
   let pubHtml = escapeHtml(data.publicKey);
   if (prefix) {

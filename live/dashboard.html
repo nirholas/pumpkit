@@ -737,7 +737,7 @@
             </div>
             <div class="form-group">
               <label>API Key</label>
-              <input type="password" id="cfg-api-key" placeholder="Your API key...">
+              <input type="password" id="cfg-api-key" placeholder="Your API key (kept in memory for this tab only)" autocomplete="off">
             </div>
             <button class="btn btn-primary" onclick="saveConfig()">Save & Reconnect</button>
           </div>
@@ -837,7 +837,8 @@
 const state = {
   apiUrl: localStorage.getItem('pumpbot-api-url') || 'http://localhost:3000',
   wsUrl: localStorage.getItem('pumpbot-ws-url') || 'ws://localhost:8080',
-  apiKey: localStorage.getItem('pumpbot-api-key') || '',
+  // The API key is never persisted: it lives in memory for this tab only.
+  apiKey: '',
   rpcUrl: localStorage.getItem('pumpbot-rpc-url') || 'https://api.mainnet-beta.solana.com',
   currentPage: 'dashboard',
   ws: null,
@@ -854,6 +855,8 @@ const state = {
 // ── Init ──────────────────────────────────────────────────────────────
 
 document.addEventListener('DOMContentLoaded', () => {
+  // Remove an API key saved in clear text by earlier versions.
+  localStorage.removeItem('pumpbot-api-key');
   // Load saved config into form fields
   document.getElementById('cfg-api-url').value = state.apiUrl;
   document.getElementById('cfg-ws-url').value = state.wsUrl;
@@ -1133,8 +1136,8 @@ function addFeedItem(feedId, item) {
 
   const timeStr = item.time.toLocaleTimeString('en-US', { hour12: false });
   div.innerHTML = `
-    <div class="time">${timeStr}</div>
-    <span class="tag ${tagClass}">${tagLabel}</span>
+    <div class="time">${escapeHtml(timeStr)}</div>
+    <span class="tag ${escapeHtml(tagClass)}">${escapeHtml(tagLabel)}</span>
     <div class="body">
       <div class="title">${escapeHtml(title)}</div>
       <div class="detail">${escapeHtml(detail)}</div>
@@ -1685,7 +1688,6 @@ function saveConfig() {
 
   localStorage.setItem('pumpbot-api-url', state.apiUrl);
   localStorage.setItem('pumpbot-ws-url', state.wsUrl);
-  localStorage.setItem('pumpbot-api-key', state.apiKey);
   localStorage.setItem('pumpbot-rpc-url', state.rpcUrl);
 
   document.getElementById('api-endpoint-display').textContent = state.apiUrl + '/api/v1';

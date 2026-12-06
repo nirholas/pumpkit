@@ -361,7 +361,7 @@ function connect() {
           imageUrl: null,
         };
         stats.total++;
-        if (info.metadataUri && info.metadataUri.includes('github.com')) {
+        if (isGithubUrl(info.metadataUri)) {
           info.hasGithub = true;
           stats.github++;
         }
@@ -461,7 +461,7 @@ function handleLogNotification(result) {
 
   // Check if we can find a GitHub reference in the logs (unlikely from
   // raw logs, but metadata URI might be visible in Program data)
-  if (info.metadataUri && info.metadataUri.includes('github.com')) {
+  if (isGithubUrl(info.metadataUri)) {
     info.hasGithub = true;
     stats.github++;
   }
@@ -583,9 +583,8 @@ function parseCreateLogs(logs, signature) {
         }
 
         // Timestamp (i64)
-        let timestamp = { val: 0, end: off };
         if (off + 8 <= raw.length) {
-          timestamp = readI64(raw, off); off = timestamp.end;
+          off = readI64(raw, off).end;
         }
 
         // virtualTokenReserves, virtualSolReserves, realTokenReserves, tokenTotalSupply
@@ -644,10 +643,8 @@ function parseCreateLogs(logs, signature) {
 async function fetchMetadata(uri, signature) {
   try {
     // Normalize IPFS URIs
-    let url = uri;
-    if (url.startsWith('ipfs://')) {
-      url = 'https://cf-ipfs.com/ipfs/' + url.slice(7);
-    }
+    const url = safeRemoteUrl(uri);
+    if (!url) return;
 
     const resp = await fetch(url, { signal: AbortSignal.timeout(5000) });
     if (!resp.ok) return;
@@ -663,9 +660,20 @@ async function fetchMetadata(uri, signature) {
       const el = document.getElementById('tx-' + signature.slice(0, 16));
       if (el) {
         const githubDiv = document.createElement('div');
-        githubDiv.innerHTML = '🌐 <span class="github">GitHub: ' +
-          githubUrls.map(u => `<a href="${esc(u)}" target="_blank">${esc(u)}</a>`).join(', ') +
-          '</span>';
+        githubDiv.append('🌐 ');
+        const ghSpan = document.createElement('span');
+        ghSpan.className = 'github';
+        ghSpan.append('GitHub: ');
+        githubUrls.forEach((u, i) => {
+          if (i > 0) ghSpan.append(', ');
+          const a = document.createElement('a');
+          a.href = u;
+          a.target = '_blank';
+          a.rel = 'noopener noreferrer';
+          a.textContent = u;
+          ghSpan.append(a);
+        });
+        githubDiv.append(ghSpan);
         el.appendChild(githubDiv);
       }
     }
@@ -682,10 +690,9 @@ async function fetchMetadata(uri, signature) {
         if (symEl) symEl.textContent = '$' + meta.symbol;
       }
       if (meta.image) {
-        let imgSrc = meta.image;
-        if (imgSrc.startsWith('ipfs://')) imgSrc = 'https://cf-ipfs.com/ipfs/' + imgSrc.slice(7);
+        const imgSrc = safeRemoteUrl(meta.image);
         const imgEl = el.querySelector('.token-img');
-        if (imgEl) { imgEl.src = imgSrc; imgEl.style.display = 'block'; }
+        if (imgEl && imgSrc) { imgEl.src = imgSrc; imgEl.style.display = 'block'; }
       }
       if (meta.description) {
         const descEl = el.querySelector('.token-desc');
@@ -754,10 +761,10 @@ function renderEntry(info) {
   let html = `<div class="token-row">`;
   html += `<img class="token-img" src="" alt="" style="display:none" onerror="this.style.display='none'" />`;
   html += `<div class="token-details">`;
-  html += `<div><span class="time">${info.time}</span> `;
+  html += `<div><span class="time">${esc(info.time)}</span> `;
   html += `🚀 <span class="name">${esc(displayName)}</span> `;
   html += `<span class="symbol">${esc(displaySymbol)}</span> `;
-  html += `<span class="label">[${version}]</span>`;
+  html += `<span class="label">[${esc(version)}]</span>`;
   if (info.hasGithub) html += ` <span class="github">★ GitHub</span>`;
   html += `</div>`;
 
@@ -766,14 +773,15 @@ function renderEntry(info) {
 
   // Metadata row
   html += `<div class="meta-row">`;
-  if (mintFull) html += `<span><span class="key">Mint:</span> <a href="https://pump.fun/coin/${mintFull}" target="_blank">${mintShort}</a></span>`;
-  if (creatorAddr) html += `<span><span class="key">Creator:</span> <a href="https://solscan.io/account/${creatorAddr}" target="_blank">${creatorShort}</a></span>`;
-  if (mcap) html += `<span><span class="key">MCap:</span> <span class="mcap">${mcap}</span></span>`;
-  if (info.virtualSolReserves > 0) html += `<span><span class="key">Pool:</span> <span class="sol-val">${fmtSol(info.virtualSolReserves)}</span></span>`;
-  html += `<span><a href="https://solscan.io/tx/${info.signature}" target="_blank">tx:${shortSig}</a></span>`;
+  if (mintFull) html += `<span><span class="key">Mint:</span> <a href="https://pump.fun/coin/${encodeURIComponent(mintFull)}" target="_blank" rel="noopener noreferrer">${esc(mintShort)}</a></span>`;
+  if (creatorAddr) html += `<span><span class="key">Creator:</span> <a href="https://solscan.io/account/${encodeURIComponent(creatorAddr)}" target="_blank" rel="noopener noreferrer">${esc(creatorShort)}</a></span>`;
+  if (mcap) html += `<span><span class="key">MCap:</span> <span class="mcap">${esc(mcap)}</span></span>`;
+  if (info.virtualSolReserves > 0) html += `<span><span class="key">Pool:</span> <span class="sol-val">${esc(fmtSol(info.virtualSolReserves))}</span></span>`;
+  html += `<span><a href="https://solscan.io/tx/${encodeURIComponent(info.signature)}" target="_blank" rel="noopener noreferrer">tx:${esc(shortSig)}</a></span>`;
   if (info.metadataUri) {
     const shortUri = info.metadataUri.length > 40 ? info.metadataUri.slice(0, 37) + '…' : info.metadataUri;
-    html += `<span><a href="${esc(info.metadataUri)}" target="_blank" title="${esc(info.metadataUri)}">${esc(shortUri)}</a></span>`;
+    const metaHref = safeRemoteUrl(info.metadataUri);
+    html += `<span><a${metaHref ? ` href="${esc(metaHref)}" target="_blank" rel="noopener noreferrer"` : ''} title="${esc(info.metadataUri)}">${esc(shortUri)}</a></span>`;
   }
   html += `</div>`;
 
@@ -826,9 +834,40 @@ function setStatus(text, cls) {
 }
 
 function esc(s) {
-  const d = document.createElement('div');
-  d.textContent = s || '';
-  return d.innerHTML;
+  return String(s == null ? '' : s)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+// True only when the URL's host is github.com or one of its subdomains.
+function isGithubUrl(u) {
+  try {
+    const host = new URL(u).hostname.toLowerCase();
+    return host === 'github.com' || host.endsWith('.github.com');
+  } catch { return false; }
+}
+
+// Metadata URIs are chosen by token creators, so never fetch or link
+// anything but a public https host. ipfs:// is mapped to a gateway.
+// Loopback, private-range, link-local and bare-IP hosts are refused so a
+// hostile URI cannot probe the viewer's own network.
+function safeRemoteUrl(uri) {
+  if (typeof uri !== 'string') return null;
+  let candidate = uri.trim();
+  if (candidate.startsWith('ipfs://')) {
+    candidate = 'https://cf-ipfs.com/ipfs/' + encodeURI(candidate.slice(7));
+  }
+  let parsed;
+  try { parsed = new URL(candidate); } catch { return null; }
+  if (parsed.protocol !== 'https:' || parsed.username || parsed.password) return null;
+  const host = parsed.hostname.toLowerCase();
+  if (host === 'localhost' || host.endsWith('.localhost') || host.endsWith('.local') ||
+      host.endsWith('.internal') || !host.includes('.') ||
+      /^\d+\.\d+\.\d+\.\d+$/.test(host) || host.startsWith('[')) return null;
+  return parsed.href;
 }
 
 // ── Init ────────────────────────────────────────────────────────────

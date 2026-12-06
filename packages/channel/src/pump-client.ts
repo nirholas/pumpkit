@@ -181,7 +181,7 @@ async function fetchTokenInfoPump(mint: string): Promise<TokenInfo | null> {
             [description, website, twitter, telegram, metadataUri].join(' '),
         );
         // Also check if the website itself is a GitHub URL
-        if (website && /github\.com/i.test(website) && !githubUrls.some(u => u === website)) {
+        if (website && isGithubUrl(website) && !githubUrls.some(u => u === website)) {
             githubUrls.push(website);
         }
 
@@ -383,6 +383,16 @@ export function formatTokenAmount(raw: number): string {
 // ============================================================================
 
 const GITHUB_RE = /https?:\/\/github\.com\/[a-zA-Z0-9_.-]+(?:\/[a-zA-Z0-9_.-]+)?/gi;
+
+/** True only when the URL's host is github.com or one of its subdomains. */
+export function isGithubUrl(value: string): boolean {
+    try {
+        const host = new URL(value).hostname.toLowerCase();
+        return host === 'github.com' || host.endsWith('.github.com');
+    } catch {
+        return false;
+    }
+}
 
 /** Extract GitHub URLs from token description or metadata. */
 export function extractGithubUrls(text: string): string[] {

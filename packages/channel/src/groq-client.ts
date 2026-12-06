@@ -92,8 +92,9 @@ export async function generateClaimSummary(input: ClaimSummaryInput): Promise<st
         };
 
         const content = data.choices?.[0]?.message?.content?.trim() ?? '';
-        // Safety: strip any HTML tags from AI output
-        return content.replace(/<[^>]*>/g, '').slice(0, 150);
+        // Safety: strip HTML tags from AI output, then drop any stray angle
+        // bracket so removing one tag can never assemble another.
+        return content.replace(/<[^>]*>/g, '').replace(/[<>]/g, '').slice(0, 150);
     } catch (err) {
         log.debug('Groq summary failed: %s', err);
         return '';
