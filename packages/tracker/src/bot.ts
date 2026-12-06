@@ -476,7 +476,7 @@ async function registerCall(
       return;
     }
 
-    const call = db.createCall(
+    db.createCall(
       ctx.chat!.id,
       ctx.from!.id,
       address,

@@ -1007,12 +1007,6 @@ function formatTime(unixSeconds: number): string {
 
 
 
-function formatDateTime(unixSeconds: number): string {
-    const d = new Date(unixSeconds * 1000);
-    const mon = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][d.getUTCMonth()];
-    return `${d.getUTCDate()} ${mon} ${d.getUTCFullYear()} ${String(d.getUTCHours()).padStart(2,'0')}:${String(d.getUTCMinutes()).padStart(2,'0')} UTC`;
-}
-
 function timeAgo(unixSeconds: number): string {
     const now = Math.floor(Date.now() / 1000);
     const diff = now - unixSeconds;
@@ -1049,13 +1043,6 @@ function formatPriceUsd(price: number): string {
         return sig;
     }
     return price.toFixed(8);
-}
-
-function formatDuration(seconds: number): string {
-    if (seconds < 60) return `${seconds}s`;
-    if (seconds < 3600) return `${Math.floor(seconds / 60)}m`;
-    if (seconds < 86400) return `${Math.floor(seconds / 3600)}h ${Math.floor((seconds % 3600) / 60)}m`;
-    return `${Math.floor(seconds / 86400)}d ${Math.floor((seconds % 86400) / 3600)}h`;
 }
 
 /** Extract @handle from a Twitter/X URL. */

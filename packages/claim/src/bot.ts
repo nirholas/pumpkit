@@ -30,7 +30,6 @@ import {
     addTrackedItem,
     findMatchingTokenTracks,
     findMatchingXHandleTracks,
-    getAllTrackedTokenMints,
     getAllTrackedXHandles,
     getTrackedForChat,
     getTrackedTokensForChat,

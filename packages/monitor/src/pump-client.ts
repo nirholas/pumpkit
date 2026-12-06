@@ -35,12 +35,6 @@ const LAMPORTS_PER_SOL = 1_000_000_000;
  */
 const INITIAL_VIRTUAL_TOKEN_RESERVES = 1_073_000_000n * BigInt(ONE_TOKEN);
 
-/**
- * Initial real token reserves (tokens available for purchase).
- * Source: Pump global state `initialRealTokenReserves`.
- */
-const INITIAL_REAL_TOKEN_RESERVES = 793_100_000n * BigInt(ONE_TOKEN);
-
 /** Cache TTL for token data (30 seconds) */
 const CACHE_TTL_MS = 30_000;
 

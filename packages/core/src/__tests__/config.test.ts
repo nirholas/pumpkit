@@ -3,7 +3,7 @@
 // Developed by nirholas / nichxbt — https://x.com/nichxbt | https://github.com/nirholas
 //  
 
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, afterEach } from 'vitest';
 import { requireEnv, optionalEnv, parseListEnv, parseIntEnv } from '../config.js';
 
 describe('config', () => {

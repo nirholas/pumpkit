@@ -173,7 +173,7 @@ function parseBlocks(markdown: string): Block[] {
     while (
       i < lines.length &&
       lines[i]!.trim() !== '' &&
-      !lines[i]!.match(/^[#>```\-*]/) &&
+      !lines[i]!.match(/^[#>`\-*]/) &&
       !lines[i]!.match(/^\d+\.\s/)
     ) {
       paraLines.push(lines[i]!);

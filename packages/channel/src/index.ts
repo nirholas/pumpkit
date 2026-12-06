@@ -285,9 +285,7 @@ async function main(): Promise<void> {
                  (event.claimType === 'distribute_creator_fees' && config.feed.feeDistributions)) {
             pipeline.creatorClaims++;
 
-            const mint = event.tokenMint?.trim() || '';
-            const [tokenInfo, solUsdPrice, creator] = await Promise.all([
-                mint ? fetchTokenInfo(mint) : Promise.resolve(null),
+            const [solUsdPrice, creator] = await Promise.all([
                 fetchSolUsdPrice(),
                 fetchCreatorProfile(event.claimerWallet),
             ]);

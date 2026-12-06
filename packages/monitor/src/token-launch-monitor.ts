@@ -51,9 +51,6 @@ const METADATA_FETCH_INTERVAL_MS = 200;
 /** Maximum consecutive WebSocket errors before falling back to polling */
 const MAX_WS_ERRORS = 5;
 
-/** WebSocket reconnection delay (ms) */
-const WS_RECONNECT_DELAY_MS = 5_000;
-
 /** GitHub URL detection pattern */
 const GITHUB_URL_REGEX = /https?:\/\/(?:www\.)?github\.com\/[a-zA-Z0-9_.-]+(?:\/[a-zA-Z0-9_.-]+)?/gi;
 

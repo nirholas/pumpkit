@@ -26,7 +26,6 @@
 import { createServer, type Server } from 'node:http';
 import { log } from '@pumpkit/core/logger';
 import type { PumpFunMonitor } from '../monitor.js';
-import { findMatchingWatches as findMatchingBotWatches } from '../store.js';
 import type { FeeClaimEvent } from '../types.js';
 import {
     addApiWatch,

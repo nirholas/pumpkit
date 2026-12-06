@@ -281,7 +281,6 @@ export function formatTokenLaunchNotification(event: TokenLaunchEvent): string {
     const name = event.name ? escapeHtml(event.name) : 'Unknown';
     const symbol = event.symbol ? escapeHtml(event.symbol) : '???';
     const creator = shortAddr(event.creatorWallet);
-    const mint = shortAddr(event.mintAddress);
 
     const solscanTx = `https://solscan.io/tx/${event.txSignature}`;
     const solscanMint = `https://solscan.io/token/${event.mintAddress}`;
@@ -408,7 +407,7 @@ export function formatGraduationNotification(event: GraduationEvent, token?: Pum
             timeSpent = `${minutes}m`;
         } else if (days > 3) {
             speedEmoji = '💤 ';
-            timeSpent = days > 0 ? `${days}d ${hours % 24}h` : `${hours}h ${minutes % 60}m`;
+            timeSpent = `${days}d ${hours % 24}h`;
         } else if (hours > 0) {
             timeSpent = `${hours}h ${minutes % 60}m`;
         } else {
@@ -526,7 +525,6 @@ export async function formatGraduationNotificationWithToken(event: GraduationEve
 export function formatTradeAlertNotification(event: TradeAlertEvent): string {
     const emoji = event.isBuy ? '🟢' : '🔴';
     const action = event.isBuy ? 'BUY' : 'SELL';
-    const mint = shortAddr(event.mintAddress);
     const trader = shortAddr(event.user);
     const timeStr = formatTime(event.timestamp);
 
@@ -570,7 +568,6 @@ export function formatTradeAlertNotification(event: TradeAlertEvent): string {
 
 /** Rich HTML notification for a creator fee distribution to shareholders. */
 export function formatFeeDistributionNotification(event: FeeDistributionEvent): string {
-    const mint = shortAddr(event.mintAddress);
     const admin = shortAddr(event.admin);
     const timeStr = formatTime(event.timestamp);
 

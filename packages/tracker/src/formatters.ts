@@ -6,7 +6,6 @@
 // ── Outsiders Bot — Formatters ─────────────────────────────────────
 
 import type { DbCall, LeaderboardEntry, TokenInfo } from './types.js';
-import { calcRank } from './types.js';
 import { escapeHtml as esc } from '@pumpkit/core/formatter';
 import type { HardcoreStatus, UserStats } from './db.js';
 

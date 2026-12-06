@@ -27,7 +27,6 @@ import {
     getSellSolAmountFromTokenAmount,
     calculateBuyPriceImpact,
     calculateSellPriceImpact,
-    bondingCurvePda,
 } from '@nirholas/pump-sdk';
 import type {
     BondingCurve,

@@ -22,12 +22,10 @@
 
 import { Keypair } from '@solana/web3.js';
 import * as fs from 'fs';
-import * as path from 'path';
 
 // Colors for output
 const GREEN = '\x1b[32m';
 const RED = '\x1b[31m';
-const YELLOW = '\x1b[33m';
 const NC = '\x1b[0m';
 
 interface VerificationResult {
@@ -48,10 +46,6 @@ function logPass(msg: string): void {
 
 function logFail(msg: string): void {
   console.log(`${RED}✗ FAIL${NC}: ${msg}`);
-}
-
-function logInfo(msg: string): void {
-  console.log(`${YELLOW}→${NC} ${msg}`);
 }
 
 async function verifyKeypair(

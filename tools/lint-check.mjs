@@ -31,7 +31,7 @@
  */
 
 import { readdir, readFile, stat } from 'node:fs/promises';
-import { join, relative, resolve, extname, basename } from 'node:path';
+import { join, relative, resolve, extname } from 'node:path';
 import { argv, cwd, exit } from 'node:process';
 
 const ROOT = resolve(argv[2] ?? cwd());
@@ -99,7 +99,6 @@ const SECRET_PATTERNS = [
 async function checkFile(path) {
   const rel = relative(ROOT, path);
   const ext = extname(path);
-  const base = basename(path);
 
   if (ext === '.json' && (rel.includes('tmp/') || rel.includes('secrets/') || rel.includes('scripts/'))) {
     const text = await readFile(path, 'utf8').catch(() => '');
