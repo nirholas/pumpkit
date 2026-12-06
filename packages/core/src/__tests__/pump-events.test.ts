@@ -17,7 +17,6 @@ import {
   aggregateTrades,
   decodeCompleteEvent,
   decodePumpPool,
-  decodePostCompleteBuyEvent,
   decodeSweepBondingCurveFeeEvent,
   decodeSweepPoolFeeEvent,
   decodeTradeEvent,

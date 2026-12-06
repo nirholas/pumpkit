@@ -16,6 +16,21 @@ const GROQ_API_URL = 'https://api.groq.com/openai/v1/chat/completions';
 const GROQ_API_KEY = process.env.GROQ_API_KEY ?? '';
 const GROQ_MODEL = 'llama-3.3-70b-versatile';
 
+/**
+ * Strip HTML tags from model output. Tag removal repeats until nothing
+ * changes, so removing one tag can never assemble another, and any stray
+ * angle bracket left over is dropped.
+ */
+export function stripHtml(text: string): string {
+    let previous: string;
+    let current = text;
+    do {
+        previous = current;
+        current = current.replace(/<[^<>]*>/g, '');
+    } while (current !== previous);
+    return current.replace(/[<>]/g, '');
+}
+
 export interface ClaimSummaryInput {
     tokenName: string;
     tokenSymbol: string;
@@ -92,9 +107,7 @@ export async function generateClaimSummary(input: ClaimSummaryInput): Promise<st
         };
 
         const content = data.choices?.[0]?.message?.content?.trim() ?? '';
-        // Safety: strip HTML tags from AI output, then drop any stray angle
-        // bracket so removing one tag can never assemble another.
-        return content.replace(/<[^>]*>/g, '').replace(/[<>]/g, '').slice(0, 150);
+        return stripHtml(content).slice(0, 150);
     } catch (err) {
         log.debug('Groq summary failed: %s', err);
         return '';
