@@ -229,7 +229,7 @@ async function main(): Promise<void> {
         ]);
 
         bot.start({
-            onStart: (info: { username: string }) => {
+            onStart: (info) => {
                 log.info('Bot started: @%s', info.username);
                 log.info('Send /start to the bot to begin!');
             },
