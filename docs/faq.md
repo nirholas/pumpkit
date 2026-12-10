@@ -1,244 +1,43 @@
 # Frequently Asked Questions
 
-> Quick answers to common questions about pump-fun-sdk.
+> Quick answers about PumpKit. The same list appears in the [README](../README.md#faq).
 
----
+### What is PumpKit?
 
-## General
+A TypeScript framework for Telegram bots that follow PumpFun on Solana. `@pumpkit/core` provides the shared pieces (bot setup with grammy, Solana RPC with fallback, event decoders, HTML message formatters, file and SQLite storage, health server) and the monitor, channel, claim and tracker packages are bots built on it.
 
-### What is pump-fun-sdk?
+### Is PumpKit the official PumpFun SDK?
 
-The official community PumpFun SDK for the [Pump](https://pump.fun) protocol on Solana. It lets you create tokens, trade on bonding curves, collect creator fees, distribute fees to shareholders, and earn volume-based rewards — all programmatically.
+No. It is an independent open-source project that reads PumpFun's on-chain programs (Pump, PumpSwap AMM and PumpFees). Its quote and price helpers bridge to the optional peer dependencies `@nirholas/pump-sdk` and `@pump-fun/pump-sdk`.
 
-### Is this the official PumpFun SDK?
+### How do I run a PumpFun Telegram bot with it?
 
-This is the official community PumpFun SDK. It is published as `@nirholas/pump-sdk` on npm. It was reverse-engineered from the on-chain PumpFun programs and provides the same functionality as the protocol interface. The IDLs (Interface Definition Languages) were extracted directly from the deployed Solana programs.
+Clone the repo, run `npm install`, copy `packages/monitor/.env.example` to `.env`, set `TELEGRAM_BOT_TOKEN` and `SOLANA_RPC_URL`, then run `npm run dev --workspace=@pumpkit/monitor`. The channel bot additionally needs `CHANNEL_ID`. The tracker bot needs only `TELEGRAM_BOT_TOKEN`.
 
-### Is it free to use?
+### Which events can it detect?
 
-The source is public in this repository, but it is not permissively licensed. See the [LICENSE](../LICENSE) file for the terms that apply before you use it in a personal or commercial project.
+Fee claims (creator fees, PumpSwap creator fees, cashback and social fees), token launches, graduations from the bonding curve to the PumpSwap AMM, large trades above `WHALE_THRESHOLD_SOL`, creator transfers (CTO) and creator fee distributions. They are decoded from program logs by `ClaimMonitor`, `LaunchMonitor`, `GraduationMonitor`, `WhaleMonitor`, `CTOMonitor` and `FeeDistMonitor` in `@pumpkit/core`.
 
-### What languages are supported?
+### Do I need a paid Solana RPC?
 
-- **TypeScript/JavaScript** — Core SDK, vanity generator, MCP server
-- **Rust** — High-performance vanity address generator
-- **Shell** — Batch scripts, verification tools, test runners
+The `.env.example` files default to the public `https://api.mainnet-beta.solana.com`. The monitor uses a WebSocket subscription only when `SOLANA_WS_URL` is set and otherwise polls every `POLL_INTERVAL_SECONDS`. A paid RPC with WebSocket support is recommended for real-time use. `SOLANA_RPC_URLS` accepts comma-separated fallback endpoints.
 
----
+### Does PumpKit hold private keys or trade for me?
 
-## Installation
+No. The packages contain no keypair handling and no transaction signing or sending. They decode on-chain events, read prices and quotes, and send Telegram messages.
 
-### How do I install it?
+### Is it on npm?
 
-```bash
-npm install @nirholas/pump-sdk
-```
+Not yet. `npm view @pumpkit/core` returns 404 as of 2026-12-10. Use the workspace as shown above; [npm Packages](npm.md) has the publishing plan.
 
-You'll also need peer dependencies:
+### Which Node.js version do I need?
 
-```bash
-npm install @solana/web3.js @coral-xyz/anchor @solana/spl-token bn.js
-```
+`^22.20.0 || >=24.5.0`, as declared in the root `package.json` engines field. The channel package declares `>=24.0.0`.
 
-### Does it work with yarn/pnpm/bun?
+### Can I use it in my own project?
 
-Yes. Any Node.js package manager works:
+Read [LICENSE](../LICENSE) first. It is an all-rights-reserved notice, so ask the author for permission before copying, modifying or redistributing the code.
 
-```bash
-yarn add @nirholas/pump-sdk
-pnpm add @nirholas/pump-sdk
-bun add @nirholas/pump-sdk
-```
+### Where do I report a security problem?
 
-### What Node.js version do I need?
-
-Node.js 18 or later. We recommend the latest LTS.
-
-### Does it work in the browser?
-
-The core SDK can work in browser environments, but some features (like file-based keypair storage) are Node.js only. The bonding curve math and instruction building are fully browser-compatible.
-
----
-
-## SDK Usage
-
-### What's the difference between PumpSdk and OnlinePumpSdk?
-
-| | PumpSdk | OnlinePumpSdk |
-|--|---------|---------------|
-| Needs connection? | No | Yes |
-| Builds instructions? | Yes | Yes |
-| Fetches on-chain state? | No | Yes |
-| Singleton available? | `PUMP_SDK` | Create with `new OnlinePumpSdk(connection)` |
-
-Use `PumpSdk` (via `PUMP_SDK`) when you already have the on-chain data. Use `OnlinePumpSdk` when you need to fetch state from the network.
-
-### How do I calculate buy/sell amounts?
-
-```typescript
-import { getBuyTokenAmountFromSolAmount, getSellSolAmountFromTokenAmount } from "@nirholas/pump-sdk";
-
-// How many tokens for 0.1 SOL?
-const tokensOut = getBuyTokenAmountFromSolAmount({ global, feeConfig, mintSupply, bondingCurve, amount: solAmount });
-
-// How much SOL for selling 1000 tokens?
-const solOut = getSellSolAmountFromTokenAmount({ global, feeConfig, mintSupply, bondingCurve, amount: tokenAmount });
-```
-
-### What does slippage mean?
-
-Slippage is the maximum percentage price movement you're willing to accept. A slippage of `1` means 1%. If the price moves more than 1% between when you build the transaction and when it executes, the transaction will fail to protect you.
-
-### What happens when a token graduates?
-
-When the bonding curve fills up (`bondingCurve.complete === true`), the token migrates to a PumpSwap AMM pool. Post-graduation:
-
-- Trading uses the AMM pool instead of the bonding curve
-- Creator fees are still collected but from the AMM
-- You may need to use `transferCreatorFeesToPump` before claiming
-
-The SDK handles this automatically in methods with `BothPrograms` in the name.
-
-### Can I create tokens on devnet?
-
-Yes. Pass a devnet connection:
-
-```typescript
-const connection = new Connection("https://api.devnet.solana.com", "confirmed");
-const sdk = new OnlinePumpSdk(connection);
-```
-
----
-
-## Fee Sharing
-
-### How does fee sharing work?
-
-Token creators can split their creator fees among up to 10 shareholders. Each shareholder gets a percentage defined in basis points (BPS). 10,000 BPS = 100%.
-
-### Can I change shareholders after setting them?
-
-Yes, if the admin hasn't revoked their authority. Use `updateFeeShares` to modify the shareholder list.
-
-### What happens if I don't set up fee sharing?
-
-All creator fees go to the creator's vault as normal. Fee sharing is opt-in.
-
----
-
-## Vanity Addresses
-
-### What is a vanity address?
-
-A Solana address that starts or ends with specific characters you choose. For example, an address starting with `PUMP` or ending with `SDK`.
-
-### How long does it take to generate?
-
-It depends on pattern length:
-
-| Pattern Length | Approximate Time |
-|---------------|-----------------|
-| 1 character | Instant |
-| 2 characters | < 1 second |
-| 3 characters | ~2 seconds |
-| 4 characters | ~2 minutes |
-| 5 characters | ~2 hours |
-
-The Rust generator is significantly faster than TypeScript.
-
-### Is it safe?
-
-Yes. We use only official Solana keypair generation (`solana-sdk` in Rust, `@solana/web3.js` in TypeScript). Private keys are automatically zeroized from memory. No third-party cryptographic code.
-
----
-
-## MCP Server
-
-### What is MCP?
-
-Model Context Protocol — Anthropic's open standard for connecting AI assistants (like Claude) to external tools. Our MCP server exposes **53 tools** covering the entire Pump protocol: quoting, building transactions, fee management, analytics, AMM operations, social fees, and wallet operations.
-
-### What can it do?
-
-| Category | Examples |
-|----------|---------|
-| Quoting | `quote_buy`, `quote_sell`, `get_market_cap`, `get_bonding_curve` |
-| Building TXs | `build_create_token`, `build_buy`, `build_sell`, `build_migrate` |
-| Fees | `calculate_fees`, `build_distribute_fees`, `get_creator_vault_balance` |
-| Analytics | `get_price_impact`, `get_graduation_progress`, `get_token_price` |
-| AMM | `build_amm_buy`, `build_amm_sell`, `build_amm_deposit`, `build_amm_withdraw` |
-| Wallet | `generate_keypair`, `sign_message`, `verify_signature`, `validate_address` |
-
-### How do I set it up with Claude Desktop?
-
-Add this to your Claude Desktop config:
-
-```json
-{
-  "mcpServers": {
-    "pump-sdk": {
-      "command": "node",
-      "args": ["/path/to/pumpkit/mcp-server/dist/index.js"]
-    }
-  }
-}
-```
-
-### Can I deploy it as a hosted service?
-
-Yes. The MCP server can deploy to Railway, Cloudflare Workers, or Vercel:
-
-```bash
-cd mcp-server
-railway up          # Railway
-npx wrangler deploy # Cloudflare Workers
-vercel              # Vercel
-```
-
-### Are my private keys safe with the MCP server?
-
-Yes. Private keys are:
-
-- Never logged or written to disk
-- Zeroized from memory on shutdown
-- Never exposed through MCP resources (only public keys are accessible)
-- Generated using official Solana libraries only
-
----
-
-## Security
-
-### Should I use this in production?
-
-The SDK is published on npm and used in production applications. However, you should:
-
-- Always review code that handles private keys
-- Use the security checklist in [SECURITY_CHECKLIST.md](../security/SECURITY_CHECKLIST.md)
-- Test thoroughly on devnet before mainnet
-- Never commit keypair files to version control
-
-### How do I report a vulnerability?
-
-See [SECURITY.md](../SECURITY.md). Do NOT open a public issue. Use GitHub's private security advisory feature or email the maintainer directly.
-
----
-
-## Contributing
-
-### How do I contribute?
-
-See [CONTRIBUTING.md](../CONTRIBUTING.md). The short version:
-
-1. Fork → Branch → Code → Test → PR
-2. Follow existing code style
-3. Update docs if you add features
-
-### Can AI agents contribute?
-
-Yes! We actively use AI agents (via SperaxOS and GitHub Copilot) to improve the codebase. If you have an agent that can write and test code, point it at the repo.
-
----
-
-*Don't see your question? [Open a discussion](https://github.com/nirholas/pump-fun-sdk/discussions).*
-
-
+Through GitHub private vulnerability reporting, as described in [SECURITY.md](../SECURITY.md).

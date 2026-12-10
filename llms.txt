@@ -9,9 +9,9 @@ PumpKit is a monorepo of production-ready Telegram bots for monitoring PumpFun a
 - @pumpkit/core — Shared framework: bot scaffolding, Solana monitoring, formatters, storage, config, health checks
 - @pumpkit/monitor — All-in-one monitoring bot (fee claims, launches, graduations, whale trades, CTO alerts, REST API + SSE)
 - @pumpkit/tracker — Group call-tracking bot (leaderboards, PNL cards, rankings, multi-chain, SQLite)
-- @pumpkit/channel — Read-only Telegram channel feed (5 event types, HTML messages)
+- @pumpkit/channel: Read-only Telegram channel feed (claims, launches, graduations, whale trades, fee distributions; HTML messages)
 - @pumpkit/claim — Fee claim tracker (by token CA or X handle, Twitter follower display)
-- @pumpkit/web — Frontend dashboard (coming soon)
+- @pumpkit/web: Documentation site and live dashboard, deployed at https://pumpk.it
 
 ## Tech Stack
 
@@ -44,6 +44,7 @@ Not yet published. Use monorepo workspace references for now. See docs/npm.md fo
 
 ## Links
 
+- Site: https://pumpk.it
 - Repository: https://github.com/nirholas/pumpkit
 - Parent SDK: https://github.com/nirholas/pump-fun-sdk
 - Pump Protocol: https://pump.fun
