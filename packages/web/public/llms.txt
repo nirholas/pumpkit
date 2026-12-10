@@ -1,0 +1,31 @@
+# PumpKit
+
+> PumpKit is an open-source TypeScript framework for building PumpFun Telegram bots on Solana: a shared core (bot scaffolding, Solana RPC with failover, event decoders, formatters, storage, health checks) plus ready-made bots you can run or fork.
+
+PumpFun is the Solana token launchpad that PumpKit watches. The bots only read on-chain events and post to Telegram. They hold no wallet keys and sign no transactions.
+
+## Packages (monorepo, not yet published to npm)
+
+- @pumpkit/core: monitors for claims, launches, graduations, whale trades, CTO (creator transfer) and fee distributions, plus createBot, formatters, FileStore and SqliteStore
+- @pumpkit/monitor: Telegram bot with optional REST API, SSE stream and webhooks
+- @pumpkit/channel: read-only Telegram channel feed for claims, launches, graduations, whale trades and fee distributions
+- @pumpkit/claim: fee claim tracker by token CA or X handle
+- @pumpkit/tracker: group call-tracking bot with leaderboards and PNL cards, SQLite storage
+
+## Docs
+
+- Documentation index: https://pumpk.it/docs
+- All guides and reference: https://pumpk.it/docs/browse
+- Tutorials: https://pumpk.it/tutorials
+- Package overview: https://pumpk.it/packages
+- Source and README: https://github.com/nirholas/pumpkit
+- Full agent context: https://github.com/nirholas/pumpkit/blob/main/llms-full.txt
+
+## Run the monitor bot
+
+git clone https://github.com/nirholas/pumpkit.git
+cd pumpkit && npm install
+cp packages/monitor/.env.example packages/monitor/.env   # set TELEGRAM_BOT_TOKEN and SOLANA_RPC_URL
+npm run dev --workspace=@pumpkit/monitor
+
+Requires Node.js ^22.20.0 or >=24.5.0.

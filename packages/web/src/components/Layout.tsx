@@ -11,6 +11,7 @@ import { StatusDot } from './StatusDot';
 import type { DotStatus } from './StatusDot';
 import { useWatches } from '../hooks/useWatches';
 import { useHealth } from '../hooks/useHealth';
+import { usePageMeta } from '../hooks/usePageMeta';
 
 /** Shape handed to feed pages through the router outlet. */
 export interface FeedFilterContext {
@@ -29,6 +30,7 @@ const channels = [
 
 export function Layout() {
   const location = useLocation();
+  usePageMeta(location.pathname);
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [search, setSearch] = useState('');
   // Find the best matching channel — prefer longest path match
